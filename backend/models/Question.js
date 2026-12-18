@@ -64,6 +64,8 @@ const questionSchema = new mongoose.Schema(
       default: 'General',
       index: true,
     },
+    category: { type: String, trim: true, default: 'General' },
+    archivedAt: { type: Date, default: null },
     tags: {
       type: [String],
       default: [],

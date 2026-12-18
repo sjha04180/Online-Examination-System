@@ -44,6 +44,8 @@ const examSchema = new mongoose.Schema(
       type: [examQuestionItemSchema],
       default: [],
     },
+    // Internal snapshot; never include it in a candidate API response.
+    gradingBlueprint: { type: [mongoose.Schema.Types.Mixed], select: false, default: undefined },
     durationMinutes: {
       type: Number,
       required: [true, 'Exam duration in minutes is required'],
