@@ -1,0 +1,64 @@
+const mongoose = require('mongoose');
+
+const answerSchema = new mongoose.Schema(
+  {
+    attempt: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Attempt',
+      required: true,
+      index: true,
+    },
+    exam: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Exam',
+      required: true,
+      index: true,
+    },
+    question: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Question',
+      required: true,
+    },
+    // Ownership: Candidate who submitted this answer
+    candidate: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+      index: true,
+    },
+    selectedOptionIndexes: {
+      type: [Number],
+      default: [],
+    },
+    textResponse: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    isCorrect: {
+      type: Boolean,
+      default: null,
+    },
+    marksAwarded: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+    evaluatedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    evaluatedAt: {
+      type: Date,
+      default: null,
+    },
+  },
+  {
+    timestamps: true,
+  }
+);
+
+answerSchema.index({ attempt: 1, question: 1 }, { unique: true });
+
+module.exports = mongoose.model('Answer', answerSchema);
