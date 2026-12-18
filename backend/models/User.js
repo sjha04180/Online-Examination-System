@@ -3,6 +3,12 @@ const bcrypt = require('bcryptjs');
 
 const USER_ROLES = ['admin', 'examiner', 'candidate'];
 
+function stripSensitiveFields(doc, ret) {
+  delete ret.password;
+  delete ret.__v;
+  return ret;
+}
+
 const userSchema = new mongoose.Schema(
   {
     name: {
@@ -44,22 +50,30 @@ const userSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    passwordChangedAt: {
+      type: Date,
+      default: null,
+    },
   },
   {
     timestamps: true,
+    toJSON: { transform: stripSensitiveFields },
+    toObject: { transform: stripSensitiveFields },
   }
 );
 
-userSchema.pre('save', async function hashPassword(next) {
+userSchema.pre('save', async function hashPassword() {
   if (!this.isModified('password')) {
-    return next();
+    return;
   }
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
-  return next();
 });
 
 userSchema.methods.comparePassword = async function comparePassword(candidatePassword) {
+  if (typeof candidatePassword !== 'string' || !this.password) {
+    return false;
+  }
   return bcrypt.compare(candidatePassword, this.password);
 };
 
