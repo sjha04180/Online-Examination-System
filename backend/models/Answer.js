@@ -39,9 +39,9 @@ const answerSchema = new mongoose.Schema(
       type: Boolean,
       default: null,
     },
+    // Objective items can carry a wrong-answer penalty.
     marksAwarded: {
       type: Number,
-      min: 0,
       default: 0,
     },
     evaluatedBy: {

@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -6,7 +7,8 @@ const EXAMINER_MODULES = [
   {
     title: 'Question Bank',
     description: 'Author MCQ, true/false, short-answer, and descriptive questions.',
-    status: 'Schema Ready',
+    status: 'Ready',
+    href: '/examiner/authoring',
   },
   {
     title: 'Exam Scheduling',
@@ -31,12 +33,13 @@ export default function ExaminerDashboardPage() {
             action={<Badge tone="info">{mod.status}</Badge>}
           >
             <p className="text-sm text-slate-600">{mod.description}</p>
+            {mod.href && <Link className="mt-2 inline-block text-sm font-semibold underline" href={mod.href}>Open workspace</Link>}
           </Card>
         ))}
       </div>
 
       <EmptyState
-        title="Examiner workspace placeholder"
+        title="Examiner workspace"
         description="Question, Exam, Answer, Score, and Appeal Mongoose models are ready in backend/models for Examiner feature endpoints."
       />
     </div>

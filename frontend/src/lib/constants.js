@@ -33,6 +33,7 @@ export const ROLE_DASHBOARD_CONFIG = {
     description: 'Question banks, exam scheduling, grading, and appeal reviews',
     navItems: [
       { label: 'Overview', href: '/examiner' },
+      { label: 'Question Bank & Exams', href: '/examiner/authoring' },
       { label: 'Dashboard Hub', href: '/dashboard' },
     ],
   },
