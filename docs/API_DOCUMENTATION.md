@@ -263,8 +263,69 @@ router.get(
 
 ---
 
-## 8. Remaining Feature Endpoints (Owned by Other Members)
+## 8. Candidate Attempts & Answers (`/api/attempts`, `/api/answers`)
 
-- **Bhavesh** — Exam scheduling & publishing transitions (building on `/api/authoring` and `gradeSubmittedAttempt`)
-- **Ajitesh** — `/api/attempts` and `/api/answers` (server-enforced deadlines, autosave, refresh recovery, idempotent submission)
+Owned by **Ajitesh**. All endpoints require `protect` and `authorize('candidate')`. Candidate identity is always derived from `req.user._id`; any `candidate` field supplied in request payloads is ignored.
+
+**Security guarantees:**
+- Candidate responses never expose `Question.options.isCorrect`, `Question.correctAnswer`, `Exam.gradingBlueprint`, `Exam.allowedCandidates`, `Answer.isCorrect`, `Answer.marksAwarded`, `Answer.evaluatedBy`, `Answer.evaluatedAt`, or objective grading subtotals.
+- All deadlines (`expiresAt`, `remainingMs`, `remainingSeconds`, `serverTime`) are computed and enforced on the server.
+- Ownership is enforced on every attempt and answer operation (`403 Forbidden` for another candidate's attempt).
+- Repeated start requests resume an existing `in_progress` attempt instead of creating duplicates; concurrent start races are handled via the unique `{ exam, candidate, attemptNumber }` index.
+- Repeated submission requests are idempotent and never re-grade or corrupt attempt state.
+
+### `GET /api/attempts/exams`
+Lists published exams assigned to the authenticated candidate (`allowedCandidates` includes `req.user._id`), enriched with availability status (`available` | `upcoming` | `closed` | `not_ready`), `canStart`, `canResume`, `actionState`, and `latestAttempt` summary (lazily auto-submitting any expired `in_progress` attempt).
+
+### `GET /api/attempts/exams/:examId`
+Returns sanitized exam instructions, schedule window, question count, question type breakdown, negative marking flag, availability, and `latestAttempt` summary for an assigned published exam. Question prompts and options are not returned before an attempt starts.
+
+### `GET /api/attempts`
+Lists all attempts owned by the authenticated candidate (with exam metadata). Lazily auto-submits any expired `in_progress` attempt.
+
+### `POST /api/attempts`
+Starts a new attempt (`201 Created`) or resumes an existing `in_progress` attempt (`200 OK`, `resumed: true`).
+
+- **Request Body:** `{ "examId": "<24-hex ObjectId>" }`
+- **Checks:** Exam must be `published`, assigned to `req.user._id`, have a finalized `gradingBlueprint` snapshot, and be within `[scheduledStart, scheduledEnd)`.
+- **Deadline:** `expiresAt = min(startedAt + durationMinutes, scheduledEnd)` when `scheduledEnd` is set.
+- **Errors:** `400` (`INVALID_ID`), `404` (`EXAM_NOT_FOUND`), `409` (`EXAM_NOT_STARTED` | `EXAM_CLOSED` | `EXAM_NOT_READY` | `ATTEMPT_EXPIRED` | `ATTEMPT_ALREADY_SUBMITTED`).
+
+### `GET /api/attempts/:id`
+Retrieves an attempt owned by the authenticated candidate for refresh recovery and resume. If `in_progress` and active, returns sanitized questions (projected through `candidateBlueprint`), saved answers, `serverTime`, `expiresAt`, `remainingMs`, and `remainingSeconds`. If expired, atomically auto-submits it and returns the locked submission summary (`autoSubmitted: true`).
+
+### `POST /api/attempts/:id/submit`
+Atomically transitions an `in_progress` attempt to `submitted` (or `auto_submitted` if server deadline has passed), invokes `gradeSubmittedAttempt(String(attempt._id))`, and returns a locked summary without exposing grading scores.
+
+- **Idempotency:** Calling submit on an already `submitted`, `auto_submitted`, or `evaluated` attempt returns `200 OK` with `alreadySubmitted: true` without re-grading.
+- **Errors:** `400` (`INVALID_ID`), `403` (`FORBIDDEN`), `404` (`ATTEMPT_NOT_FOUND`).
+
+### `PUT /api/answers`
+Upserts a single candidate answer for an active, unexpired attempt owned by the authenticated candidate.
+
+- **Request Body:**
+  ```json
+  {
+    "attemptId": "<24-hex ObjectId>",
+    "questionId": "<24-hex ObjectId>",
+    "selectedOptionIndexes": [0, 2],
+    "textResponse": ""
+  }
+  ```
+- **Validation (against server-side `gradingBlueprint`):**
+  - `mcq`: unique integer indexes within option bounds; empty array clears answer.
+  - `true_false`: 0 or 1 integer index within option bounds.
+  - `short_answer`: string, trimmed, max `1000` chars.
+  - `descriptive`: string, trimmed, max `10000` chars.
+- **Response (`200 OK`):** `{ answer, expiresAt, remainingMs, remainingSeconds, serverTime }`.
+- **Errors:** `400` (`INVALID_ID` | `INVALID_QUESTION` | `VALIDATION_ERROR`), `403` (`FORBIDDEN`), `404` (`ATTEMPT_NOT_FOUND`), `409` (`ATTEMPT_EXPIRED` | `ATTEMPT_NOT_EDITABLE`).
+
+### `GET /api/answers/attempt/:attemptId`
+Returns sanitized saved answers for an active `in_progress` attempt owned by the authenticated candidate. Returns `409` (`ATTEMPT_NOT_EDITABLE`) once submitted or expired.
+
+---
+
+## 9. Remaining Feature Endpoints (Owned by Other Members)
+
+- **Bhavesh** — Exam scheduling & publishing transitions (must populate `allowedCandidates` and preserve `gradingBlueprint` snapshot when publishing; optional `maxAttempts` field can be added later to support retakes)
 - **Rishu** — Descriptive review queue, `/api/scores`, `/api/appeals`, seed data, and QA evidence
