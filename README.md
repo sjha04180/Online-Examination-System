@@ -173,6 +173,14 @@ The Next.js home page (`/`) and `/admin` dashboard also render a live **Backend 
 
 ---
 
+## Question Bank and Exam Authoring
+
+- Sign in as an examiner and open `/examiner/authoring` to add reusable questions and assemble draft exams.
+- Use the question bank filters to find questions by category or difficulty. The draft exam totals are calculated from the marks assigned to its questions.
+- The authoring API is mounted at `/api/authoring`. The grading helper scores objective answers; descriptive answers are left for manual review. Connect the helper to the student submission flow before relying on automatic grading end to end.
+
+---
+
 ## Additional Documentation
 
 - [API Documentation](docs/API_DOCUMENTATION.md)
