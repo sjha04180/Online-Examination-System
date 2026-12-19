@@ -32,7 +32,10 @@ User (admin | examiner | candidate)
 | `isActive` | Boolean | Default `true` |
 | `createdBy` | ObjectId (`User`) | Optional ownership/audit field for admin-provisioned accounts |
 | `lastLoginAt` | Date | Updated on successful login |
+| `passwordChangedAt` | Date | Default `null`; invalidates JWTs issued before the password change |
 | `createdAt` / `updatedAt` | Date | Managed by Mongoose `timestamps: true` |
+
+**Serialization:** `toJSON` and `toObject` transforms automatically strip `password` and `__v`.
 
 ---
 
@@ -49,6 +52,8 @@ User (admin | examiner | candidate)
 | `negativeMarks` | Number | Min 0, default 0 |
 | `difficulty` | String | Enum: `['easy', 'medium', 'hard']`, default `'medium'` |
 | `subject` | String | Indexed, default `'General'` |
+| `category` | String | Trimmed, default `'General'` |
+| `archivedAt` | Date | Default `null`; soft-archive timestamp |
 | `tags` | [String] | Topic tags |
 | `isPublished` | Boolean | Default `false` |
 | `createdBy` | ObjectId (`User`) | **Ownership:** Examiner/Admin author, required, indexed |
@@ -64,6 +69,7 @@ User (admin | examiner | candidate)
 | `description` | String | Optional summary |
 | `subject` | String | Indexed, default `'General'` |
 | `questions` | Array | `[{ question: ObjectId('Question'), order: Number, marksOverride: Number }]` |
+| `gradingBlueprint` | Array | Internal snapshot (`select: false`); never expose to candidates |
 | `durationMinutes` | Number | Required, min 1 |
 | `totalMarks` | Number | Required, min 0 |
 | `passingMarks` | Number | Min 0 |
@@ -103,7 +109,7 @@ User (admin | examiner | candidate)
 | `selectedOptionIndexes` | [Number] | For MCQ / True-False selections |
 | `textResponse` | String | For short-answer / descriptive questions |
 | `isCorrect` | Boolean | `null` until evaluated |
-| `marksAwarded` | Number | Min 0, default 0 |
+| `marksAwarded` | Number | Default `0`; may be negative for objective wrong-answer penalties |
 | `evaluatedBy` | ObjectId (`User`) | Examiner/Admin evaluator (`null` if auto-graded) |
 | `evaluatedAt` | Date | Evaluation timestamp |
 | `createdAt` / `updatedAt` | Date | Managed by Mongoose `timestamps: true` |
