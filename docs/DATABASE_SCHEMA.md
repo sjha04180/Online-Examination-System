@@ -96,6 +96,12 @@ User (admin | examiner | candidate)
 
 **Indexes:** Unique compound index `{ exam: 1, candidate: 1, attemptNumber: 1 }`.
 
+**Candidate Attempt Notes (No Schema Changes Required):**
+- Default policy enforces 1 attempt per candidate per exam (`attemptNumber: 1`). Concurrent start races resolve against the unique index.
+- `expiresAt` is always computed server-side as `min(startedAt + durationMinutes, scheduledEnd)` when `scheduledEnd` is set.
+- `markedForReview` flags in the candidate UI are currently persisted client-side per attempt in browser storage; if cross-device sync is needed later, the team may add an optional field on `Answer` or `Attempt`.
+- Submitting atomically transitions `status` from `in_progress` to `submitted` (or `auto_submitted` if past `expiresAt`) and invokes `gradeSubmittedAttempt` to populate objective `Answer` scores. Final `Score` publication remains owned by the Results module.
+
 ---
 
 ## 5. Answer (`backend/models/Answer.js`)
