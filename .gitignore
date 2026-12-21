@@ -38,3 +38,6 @@ Thumbs.db
 # Coverage & testing
 coverage/
 .nyc_output/
+
+# Local documentation
+docs/

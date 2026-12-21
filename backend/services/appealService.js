@@ -573,11 +573,15 @@ async function reviewAppeal(appealId, body, user) {
         const rawPct = score.totalMarks > 0 ? (adjustedMarks / score.totalMarks) * 100 : 0;
         const percentage = Math.max(0, Math.min(100, round(rawPct)));
         const passed = adjustedMarks >= (Number(exam.passingMarks) || 0);
+        const reconciledDescriptiveMarks = round(
+          adjustedMarks - (Number(score.objectiveMarks) || 0)
+        );
 
         updatedScore = await Score.findByIdAndUpdate(
           score._id,
           {
             $set: {
+              descriptiveMarks: reconciledDescriptiveMarks,
               obtainedMarks: adjustedMarks,
               percentage,
               passed,

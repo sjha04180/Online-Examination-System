@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Alert } from '@/components/common/Alert';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
+import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { ExamTimer } from '@/components/candidate/ExamTimer';
 import { SaveStatusIndicator } from '@/components/candidate/SaveStatusIndicator';
 import { QuestionRenderer } from '@/components/candidate/QuestionRenderer';
@@ -431,6 +432,7 @@ export default function ExamAttemptPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <ThemeToggle compact />
             <SaveStatusIndicator
               summary={autosave.summary}
               isOffline={autosave.isOffline}

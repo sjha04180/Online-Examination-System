@@ -18,6 +18,7 @@ export default function RegisterPage() {
     password: '',
     role: 'candidate',
   });
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -29,8 +30,7 @@ export default function RegisterPage() {
     try {
       const response = await registerAccount(form);
       const role = response?.data?.user?.role || 'candidate';
-      const targetPath =
-        ROLE_DASHBOARD_CONFIG[role]?.basePath || '/candidate';
+      const targetPath = ROLE_DASHBOARD_CONFIG[role]?.basePath || '/candidate';
       router.push(targetPath);
     } catch (err) {
       setError(err?.message || 'Registration failed');
@@ -52,7 +52,8 @@ export default function RegisterPage() {
           label="Full name"
           type="text"
           required
-          placeholder="Sachin Jha"
+          autoComplete="name"
+          placeholder="Enter your full name"
           value={form.name}
           onChange={(e) => setForm({ ...form, name: e.target.value })}
         />
@@ -62,21 +63,37 @@ export default function RegisterPage() {
           label="Email address"
           type="email"
           required
+          autoComplete="email"
           placeholder="you@crearemind.com"
           value={form.email}
           onChange={(e) => setForm({ ...form, email: e.target.value })}
         />
 
-        <Input
-          id="password"
-          label="Password"
-          type="password"
-          required
-          minLength={6}
-          placeholder="Minimum 6 characters"
-          value={form.password}
-          onChange={(e) => setForm({ ...form, password: e.target.value })}
-        />
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <label htmlFor="password" className="block text-sm font-medium text-slate-700">
+              Password
+            </label>
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              className="text-xs font-medium text-brand-600 hover:underline"
+            >
+              {showPassword ? 'Hide' : 'Show'}
+            </button>
+          </div>
+          <input
+            id="password"
+            type={showPassword ? 'text' : 'password'}
+            required
+            minLength={6}
+            autoComplete="new-password"
+            placeholder="Minimum 6 characters"
+            value={form.password}
+            onChange={(e) => setForm({ ...form, password: e.target.value })}
+            className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder-slate-400 shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+          />
+        </div>
 
         <div className="space-y-1.5">
           <label

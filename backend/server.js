@@ -1,25 +1,28 @@
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
 const env = require('./config/env');
 const { validateStartupEnv } = require('./config/env');
 const { connectDB, disconnectDB } = require('./config/db');
 const apiRoutes = require('./routes');
 const AppError = require('./utils/AppError');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
+const { sanitizeInput } = require('./middleware/sanitizeMiddleware');
 
 const app = express();
 
 // Hide Express fingerprint header
 app.disable('x-powered-by');
 
-// Basic security headers for API responses
-app.use((req, res, next) => {
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('X-Frame-Options', 'DENY');
-  res.setHeader('Referrer-Policy', 'no-referrer');
-  res.setHeader('Cross-Origin-Resource-Policy', 'same-site');
-  next();
-});
+// Security headers via Helmet + explicit policy alignment
+app.use(
+  helmet({
+    contentSecurityPolicy: false,
+    crossOriginResourcePolicy: { policy: 'same-site' },
+    frameguard: { action: 'deny' },
+    referrerPolicy: { policy: 'no-referrer' },
+  })
+);
 
 // CORS configuration supporting single or comma-separated FRONTEND_URL origins
 app.use(
@@ -40,9 +43,10 @@ app.use(
   })
 );
 
-// Request body parsing
+// Request body parsing & NoSQL operator sanitization
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
+app.use(sanitizeInput);
 
 // API routes
 app.use('/api', apiRoutes);

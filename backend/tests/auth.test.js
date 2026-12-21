@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 
-const { parseOrigins, validateStartupEnv } = require('../config/env');
+const { parseOrigins, validateStartupEnv, resolveMongoDbName } = require('../config/env');
 const { sanitizeMongoError } = require('../config/db');
 const { signToken, verifyToken } = require('../utils/jwt');
 const AppError = require('../utils/AppError');
@@ -82,6 +82,21 @@ function withEnv(overrides, fn) {
     throw err;
   }
 }
+
+test('resolveMongoDbName defaults Atlas/root URIs to online_exam_system', () => {
+  assert.equal(
+    resolveMongoDbName('mongodb+srv://user:pass@cluster.mongodb.net/?retryWrites=true'),
+    'online_exam_system'
+  );
+  assert.equal(
+    resolveMongoDbName('mongodb://127.0.0.1:27017/custom_exam_db'),
+    'custom_exam_db'
+  );
+  assert.equal(
+    resolveMongoDbName('mongodb+srv://user:pass@cluster.mongodb.net/test', 'online_exam_system'),
+    'online_exam_system'
+  );
+});
 
 test('env helpers parse multiple CORS origins and validate startup config', () => {
   assert.deepEqual(parseOrigins('http://localhost:3000/, https://exam.example.com/ '), [
