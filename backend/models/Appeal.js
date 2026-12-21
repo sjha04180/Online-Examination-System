@@ -1,5 +1,31 @@
 const mongoose = require('mongoose');
 
+const appealHistoryEntrySchema = new mongoose.Schema(
+  {
+    status: {
+      type: String,
+      enum: ['pending', 'under_review', 'approved', 'rejected'],
+      required: true,
+    },
+    changedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    changedAt: {
+      type: Date,
+      default: Date.now,
+    },
+    note: {
+      type: String,
+      trim: true,
+      maxlength: [2000, 'History note cannot exceed 2000 characters'],
+      default: '',
+    },
+  },
+  { _id: false }
+);
+
 const appealSchema = new mongoose.Schema(
   {
     score: {
@@ -47,7 +73,16 @@ const appealSchema = new mongoose.Schema(
     resolutionNotes: {
       type: String,
       trim: true,
+      maxlength: [2000, 'Resolution notes cannot exceed 2000 characters'],
       default: '',
+    },
+    adjustedMarks: {
+      type: Number,
+      default: null,
+    },
+    statusHistory: {
+      type: [appealHistoryEntrySchema],
+      default: [],
     },
     reviewedAt: {
       type: Date,
@@ -58,5 +93,7 @@ const appealSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+
+appealSchema.index({ score: 1, answer: 1, status: 1 });
 
 module.exports = mongoose.model('Appeal', appealSchema);

@@ -47,6 +47,34 @@ const scoreSchema = new mongoose.Schema(
       ref: 'User',
       default: null,
     },
+    status: {
+      type: String,
+      enum: ['pending_review', 'ready_to_publish', 'published'],
+      default: 'pending_review',
+      index: true,
+    },
+    objectiveMarks: {
+      type: Number,
+      default: 0,
+    },
+    descriptiveMarks: {
+      type: Number,
+      default: 0,
+    },
+    manualPendingCount: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+    evaluatedAt: {
+      type: Date,
+      default: null,
+    },
+    publishedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
     publishedAt: {
       type: Date,
       default: null,
@@ -54,6 +82,7 @@ const scoreSchema = new mongoose.Schema(
     remarks: {
       type: String,
       trim: true,
+      maxlength: [2000, 'Remarks cannot exceed 2000 characters'],
       default: '',
     },
   },

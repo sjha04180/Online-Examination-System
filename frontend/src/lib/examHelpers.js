@@ -19,6 +19,25 @@ export const ATTEMPT_STATUS_BADGES = {
   evaluated: { label: 'Evaluated', tone: 'success' },
 };
 
+export const SCORE_STATUS_BADGES = {
+  pending_review: { label: 'Pending Review', tone: 'warning' },
+  ready_to_publish: { label: 'Ready to Publish', tone: 'info' },
+  published: { label: 'Published', tone: 'success' },
+};
+
+export const REVIEW_STATUS_BADGES = {
+  auto_graded: { label: 'Auto-Graded', tone: 'info' },
+  pending_review: { label: 'Pending Review', tone: 'warning' },
+  reviewed: { label: 'Reviewed', tone: 'success' },
+};
+
+export const APPEAL_STATUS_BADGES = {
+  pending: { label: 'Pending', tone: 'warning' },
+  under_review: { label: 'Under Review', tone: 'info' },
+  approved: { label: 'Approved', tone: 'success' },
+  rejected: { label: 'Rejected', tone: 'danger' },
+};
+
 export function hasAnswerValue(answer) {
   if (!answer) return false;
   if (Array.isArray(answer.selectedOptionIndexes) && answer.selectedOptionIndexes.length > 0) {

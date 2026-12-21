@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -7,17 +8,19 @@ const ADMIN_MODULES = [
   {
     title: 'User Directory & Roles',
     description: 'Manage Admin, Examiner, and Candidate accounts and permissions.',
-    status: 'Planned',
+    status: 'API Ready',
   },
   {
-    title: 'Exam Governance',
-    description: 'Monitor published exams, active sessions, and compliance.',
-    status: 'Planned',
+    title: 'Results & Review Oversight',
+    description: 'Monitor descriptive review progress, published scores, and pass rates.',
+    status: 'Ready',
+    href: '/examiner/results',
   },
   {
     title: 'Appeal Escalations',
     description: 'Audit score appeals and examiner resolution history.',
-    status: 'Planned',
+    status: 'Ready',
+    href: '/examiner/appeals',
   },
 ];
 
@@ -31,9 +34,21 @@ export default function AdminDashboardPage() {
           <Card
             key={mod.title}
             title={mod.title}
-            action={<Badge tone="neutral">{mod.status}</Badge>}
+            action={
+              <Badge tone={mod.status === 'Ready' ? 'success' : 'neutral'}>
+                {mod.status}
+              </Badge>
+            }
           >
             <p className="text-sm text-slate-600">{mod.description}</p>
+            {mod.href && (
+              <Link
+                href={mod.href}
+                className="mt-3 inline-block text-sm font-semibold text-brand-700 hover:underline"
+              >
+                Open workspace →
+              </Link>
+            )}
           </Card>
         ))}
       </div>

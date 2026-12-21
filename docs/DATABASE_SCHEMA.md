@@ -118,6 +118,8 @@ User (admin | examiner | candidate)
 | `marksAwarded` | Number | Default `0`; may be negative for objective wrong-answer penalties |
 | `evaluatedBy` | ObjectId (`User`) | Examiner/Admin evaluator (`null` if auto-graded) |
 | `evaluatedAt` | Date | Evaluation timestamp |
+| `feedback` | String | Optional examiner feedback (max 2000 chars, default `''`) |
+| `reviewStatus` | String | Optional enum: `['auto_graded', 'pending_review', 'reviewed']` |
 | `createdAt` / `updatedAt` | Date | Managed by Mongoose `timestamps: true` |
 
 **Indexes:** Unique compound index `{ attempt: 1, question: 1 }`.
@@ -136,8 +138,14 @@ User (admin | examiner | candidate)
 | `percentage` | Number | 0–100 |
 | `passed` | Boolean | Default `false` |
 | `gradedBy` | ObjectId (`User`) | Examiner/Admin (`null` if auto-graded) |
+| `status` | String | Enum: `['pending_review', 'ready_to_publish', 'published']`, default `'pending_review'`, indexed |
+| `objectiveMarks` | Number | Sum of auto-graded objective marks (default `0`) |
+| `descriptiveMarks` | Number | Sum of reviewed descriptive marks (default `0`) |
+| `manualPendingCount` | Number | Remaining unreviewed descriptive answers (min `0`, default `0`) |
+| `evaluatedAt` | Date | Timestamp when evaluation completed |
+| `publishedBy` | ObjectId (`User`) | Examiner/Admin who published the result |
 | `publishedAt` | Date | Result release timestamp |
-| `remarks` | String | Examiner feedback |
+| `remarks` | String | Examiner feedback (max 2000 chars) |
 | `createdAt` / `updatedAt` | Date | Managed by Mongoose `timestamps: true` |
 
 ---
@@ -153,6 +161,10 @@ User (admin | examiner | candidate)
 | `reason` | String | Required, max 2000 chars |
 | `status` | String | Enum: `['pending', 'under_review', 'approved', 'rejected']`, indexed |
 | `reviewedBy` | ObjectId (`User`) | **Handler:** Examiner/Admin reviewing the appeal |
-| `resolutionNotes` | String | Decision explanation |
+| `resolutionNotes` | String | Decision explanation (max 2000 chars) |
+| `adjustedMarks` | Number | Optional updated mark recorded when approving an appeal |
+| `statusHistory` | Array | `[{ status, changedBy: ObjectId('User'), changedAt: Date, note: String }]` |
 | `reviewedAt` | Date | Resolution timestamp |
 | `createdAt` / `updatedAt` | Date | Managed by Mongoose `timestamps: true` |
+
+**Indexes:** Compound index `{ score: 1, answer: 1, status: 1 }` for duplicate active appeal checks.

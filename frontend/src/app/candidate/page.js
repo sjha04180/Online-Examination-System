@@ -241,9 +241,23 @@ export default function CandidateDashboardPage() {
               Published exams assigned to {user.name || user.email}.
             </p>
           </div>
-          <Button variant="secondary" size="sm" disabled={loading} onClick={loadData}>
-            {loading ? 'Refreshing...' : 'Refresh'}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/candidate/results"
+              className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              View Results
+            </Link>
+            <Link
+              href="/candidate/appeals"
+              className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              My Appeals
+            </Link>
+            <Button variant="secondary" size="sm" disabled={loading} onClick={loadData}>
+              {loading ? 'Refreshing...' : 'Refresh'}
+            </Button>
+          </div>
         </div>
 
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filter exams">
