@@ -325,7 +325,83 @@ Returns sanitized saved answers for an active `in_progress` attempt owned by the
 
 ---
 
-## 9. Remaining Feature Endpoints (Owned by Other Members)
+## 9. Manual Review, Scores & Results (`/api/scores`)
+
+Owned by **Rishu**. All endpoints require `protect`.
+
+**Authorization & data protection rules:**
+- **Review queue & manual descriptive grading:** `examiner` (only exams where `exam.createdBy === req.user._id`) and `admin` (all exams). Candidates receive `403`.
+- **Publishing scores:** `examiner` (owned exams) and `admin` only. Cannot publish while `manualPendingCount > 0` (`409 PENDING_MANUAL_REVIEW`) or twice (`409 ALREADY_PUBLISHED`).
+- **Candidate results:** `candidate` can access only their own **published** scores. Unpublished attempts never leak marks, correctness, `correctAnswer`, or `gradingBlueprint`.
+
+### `GET /api/scores/review-queue`
+Lists submitted/auto-submitted/evaluated attempts for exams containing descriptive questions.
+- **Auth / Role:** `examiner` (owned exams), `admin` (all exams)
+- **Query Params:** `status` (`pending_review` | `ready_to_publish` | `published`), `pendingOnly` (`true` | `false`), `examId`, `q`, `page`, `limit`.
+- **Response (`200 OK`):** `data: { items, stats }`, `pagination`.
+
+### `GET /api/scores/review-queue/:attemptId`
+Returns full grading context for one submitted attempt (exam, candidate, objective summary, descriptive prompts/responses, existing marks, reviewer identity/timestamps, and score summary).
+- **Auth / Role:** `examiner` (owned exam), `admin`.
+
+### `PUT /api/scores/review-queue/:attemptId/answers/:questionId`
+Awards marks and feedback for a single descriptive answer (upserting an `Answer` record if left blank). Automatically creates/recomputes the linked `Score` document.
+- **Auth / Role:** `examiner` (owned exam), `admin`.
+- **Request Body:** `{ "marksAwarded": 7.5, "feedback": "Well explained", "confirmOverride": false, "expectedUpdatedAt": null }`
+- **Validation:** `0 <= marksAwarded <= maxMarks`, max 2 decimals, `feedback <= 2000` chars. Question must be `descriptive`.
+- **Duplicate/override guard:** Re-grading an already reviewed answer requires `confirmOverride: true`; stale `expectedUpdatedAt` returns `409 CONCURRENT_MODIFICATION`; published scores are locked (`409 SCORE_ALREADY_PUBLISHED`).
+
+### `POST /api/scores/attempt/:attemptId/compute`
+Idempotently refreshes objective grading if needed and recomputes the `Score` document (`objectiveMarks`, `descriptiveMarks`, `obtainedMarks`, `percentage`, `passed`, `manualPendingCount`, `status`). Locked once published (`409`).
+- **Auth / Role:** `examiner` (owned exam), `admin`.
+
+### `POST /api/scores/:id/publish`
+Publishes a completed score (`status: 'published'`, `publishedAt`, `publishedBy`, optional `remarks`) and ensures `Attempt.status = 'evaluated'`.
+- **Auth / Role:** `examiner` (owned exam), `admin`.
+
+### `GET /api/scores`
+Lists scores for examiner-owned exams (all for admin), filterable by `examId`, `status`, `passed`, `q`, `page`, `limit`.
+- **Auth / Role:** `examiner`, `admin`.
+
+### `GET /api/scores/me`
+Lists the authenticated candidate's `publishedResults` and `pendingResults` (status-only, zero marks leaked for unpublished attempts).
+- **Auth / Role:** `candidate`.
+
+### `GET /api/scores/attempt/:attemptId` and `GET /api/scores/:id`
+Returns detailed per-question breakdown and score summary.
+- **Auth / Role:** `candidate` (own **published** result only; `403` for other candidate, `409 RESULT_NOT_PUBLISHED` if unpublished), `examiner` (owned exam), `admin`.
+
+---
+
+## 10. Appeals (`/api/appeals`)
+
+Owned by **Rishu**. All endpoints require `protect`.
+
+### `POST /api/appeals`
+Submits an appeal for the authenticated candidate's own published score/attempt (optionally tied to a specific `answerId`).
+- **Auth / Role:** `candidate`.
+- **Request Body:** `{ "scoreId": "...", "attemptId": "...", "answerId": null, "reason": "10-2000 chars" }`
+- **Guards:** `403` for another candidate's score, `409 RESULT_NOT_PUBLISHED` before publication, `409 DUPLICATE_APPEAL` if an active (`pending`/`under_review`) appeal exists for the same `(score, answer)`.
+
+### `GET /api/appeals/me`
+Returns only appeals owned by the authenticated candidate.
+- **Auth / Role:** `candidate`.
+
+### `GET /api/appeals`
+Lists appeals scoped to examiner's exams (all for admin), filterable by `status` (`pending` | `under_review` | `approved` | `rejected`), `examId`, `page`, `limit`.
+- **Auth / Role:** `examiner`, `admin`.
+
+### `GET /api/appeals/:id`
+Returns a single appeal with `statusHistory` (candidate owner, owning examiner, or admin only).
+
+### `PATCH /api/appeals/:id/review`
+Moves an appeal to `under_review`, `approved`, or `rejected`. Appends a `statusHistory` entry and sets `reviewedBy`, `reviewedAt`, and `resolutionNotes`.
+- **Auth / Role:** `examiner` (owned exam), `admin`.
+- **Request Body:** `{ "status": "approved", "resolutionNotes": "Required for approved/rejected", "adjustedMarks": 9 }`
+- **Guards:** Already-resolved appeals (`approved`/`rejected`) are locked (`409 APPEAL_ALREADY_RESOLVED`). Optional `adjustedMarks` is allowed only on `approved`, validated against question/exam bounds, and recomputes the `Score` document.
+
+---
+
+## 11. Remaining Feature Endpoints (Owned by Other Members)
 
 - **Bhavesh** — Exam scheduling & publishing transitions (must populate `allowedCandidates` and preserve `gradingBlueprint` snapshot when publishing; optional `maxAttempts` field can be added later to support retakes)
-- **Rishu** — Descriptive review queue, `/api/scores`, `/api/appeals`, seed data, and QA evidence

@@ -17,8 +17,14 @@ const EXAMINER_MODULES = [
   },
   {
     title: 'Grading & Appeals',
-    description: 'Evaluate subjective answers, publish scores, and review appeals.',
-    status: 'Schema Ready',
+    description: 'Evaluate descriptive answers, publish scores, and resolve appeals.',
+    status: 'Ready',
+    href: '/examiner/reviews',
+    links: [
+      { label: 'Review Queue', href: '/examiner/reviews' },
+      { label: 'Results', href: '/examiner/results' },
+      { label: 'Appeals', href: '/examiner/appeals' },
+    ],
   },
 ];
 
@@ -30,10 +36,28 @@ export default function ExaminerDashboardPage() {
           <Card
             key={mod.title}
             title={mod.title}
-            action={<Badge tone="info">{mod.status}</Badge>}
+            action={
+              <Badge tone={mod.status === 'Ready' ? 'success' : 'info'}>
+                {mod.status}
+              </Badge>
+            }
           >
             <p className="text-sm text-slate-600">{mod.description}</p>
-            {mod.href && <Link className="mt-2 inline-block text-sm font-semibold underline" href={mod.href}>Open workspace</Link>}
+            {mod.links ? (
+              <div className="mt-3 flex flex-wrap gap-3 text-sm font-semibold">
+                {mod.links.map((l) => (
+                  <Link key={l.href} className="text-brand-700 hover:underline" href={l.href}>
+                    {l.label}
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              mod.href && (
+                <Link className="mt-3 inline-block text-sm font-semibold text-brand-700 hover:underline" href={mod.href}>
+                  Open workspace
+                </Link>
+              )
+            )}
           </Card>
         ))}
       </div>

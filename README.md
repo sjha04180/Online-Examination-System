@@ -177,7 +177,13 @@ The Next.js home page (`/`) and `/admin` dashboard also render a live **Backend 
 
 - Sign in as an examiner and open `/examiner/authoring` to add reusable questions and assemble draft exams.
 - Use the question bank filters to find questions by category or difficulty. The draft exam totals are calculated from the marks assigned to its questions.
-- The authoring API is mounted at `/api/authoring`. The grading helper scores objective answers; descriptive answers are left for manual review. Connect the helper to the student submission flow before relying on automatic grading end to end.
+- The authoring API is mounted at `/api/authoring`. Objective grading runs via `gradeSubmittedAttempt` when candidates submit attempts.
+
+## Manual Descriptive Review, Results & Appeals
+
+- **Examiner/Admin:** Open `/examiner/reviews` to grade descriptive answers with validation and override protection, `/examiner/results` to monitor and publish scores, and `/examiner/appeals` to resolve appeals with optional mark adjustments and audit history.
+- **Candidate:** Open `/candidate/results` to view published scores, per-question breakdowns, and feedback (unpublished attempts hide marks), and `/candidate/appeals` to track submitted appeals.
+- **Local Demo Seed Data:** From `backend/`, run `npm run seed` to create fictional local test accounts, a published exam with mixed objective/descriptive questions, a pending-review attempt, and a published result with a pending appeal. (Demo script refuses to run in `NODE_ENV=production`.)
 
 ---
 
@@ -185,3 +191,6 @@ The Next.js home page (`/`) and `/admin` dashboard also render a live **Backend 
 
 - [API Documentation](docs/API_DOCUMENTATION.md)
 - [Database Schema Documentation](docs/DATABASE_SCHEMA.md)
+- [Question Bank & Exam Authoring](docs/QUESTION_BANK_AUTHORING.md)
+- [QA Acceptance Matrix](docs/QA_ACCEPTANCE_MATRIX.md)
+- [Release Evidence & Walkthrough](docs/RELEASE_EVIDENCE.md)

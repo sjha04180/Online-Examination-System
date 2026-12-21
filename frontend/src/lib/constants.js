@@ -21,6 +21,9 @@ export const ROLE_DASHBOARD_CONFIG = {
     description: 'Platform governance, user management, and system oversight',
     navItems: [
       { label: 'Overview', href: '/admin' },
+      { label: 'Review Queue', href: '/examiner/reviews' },
+      { label: 'Results Oversight', href: '/examiner/results' },
+      { label: 'Appeals Queue', href: '/examiner/appeals' },
       { label: 'Dashboard Hub', href: '/dashboard' },
       { label: 'Examiner Portal', href: '/examiner' },
       { label: 'Candidate Portal', href: '/candidate' },
@@ -34,6 +37,9 @@ export const ROLE_DASHBOARD_CONFIG = {
     navItems: [
       { label: 'Overview', href: '/examiner' },
       { label: 'Question Bank & Exams', href: '/examiner/authoring' },
+      { label: 'Review Queue', href: '/examiner/reviews' },
+      { label: 'Results', href: '/examiner/results' },
+      { label: 'Appeals', href: '/examiner/appeals' },
       { label: 'Dashboard Hub', href: '/dashboard' },
     ],
   },
@@ -44,6 +50,8 @@ export const ROLE_DASHBOARD_CONFIG = {
     description: 'Upcoming exams, active attempts, scores, and appeals',
     navItems: [
       { label: 'Overview', href: '/candidate' },
+      { label: 'Results', href: '/candidate/results' },
+      { label: 'My Appeals', href: '/candidate/appeals' },
       { label: 'Dashboard Hub', href: '/dashboard' },
     ],
   },

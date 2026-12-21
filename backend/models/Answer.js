@@ -53,6 +53,17 @@ const answerSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    feedback: {
+      type: String,
+      trim: true,
+      maxlength: [2000, 'Feedback cannot exceed 2000 characters'],
+      default: '',
+    },
+    reviewStatus: {
+      type: String,
+      enum: ['auto_graded', 'pending_review', 'reviewed'],
+      default: null,
+    },
   },
   {
     timestamps: true,

@@ -68,6 +68,12 @@ export function SubmissionSummary({ exam, attempt, summary, autoSubmitted = fals
 
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link
+            href="/candidate/results"
+            className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+          >
+            View Results &amp; Appeals
+          </Link>
+          <Link
             href="/candidate"
             className="inline-flex items-center justify-center rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-brand-700"
           >
