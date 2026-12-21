@@ -11,6 +11,9 @@ const { sanitizeInput } = require('./middleware/sanitizeMiddleware');
 
 const app = express();
 
+// Trust first reverse-proxy hop (Render / Vercel / Nginx) for accurate client IP & rate limiting
+app.set('trust proxy', 1);
+
 // Hide Express fingerprint header
 app.disable('x-powered-by');
 
@@ -18,7 +21,7 @@ app.disable('x-powered-by');
 app.use(
   helmet({
     contentSecurityPolicy: false,
-    crossOriginResourcePolicy: { policy: 'same-site' },
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
     frameguard: { action: 'deny' },
     referrerPolicy: { policy: 'no-referrer' },
   })
