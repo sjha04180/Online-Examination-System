@@ -21,6 +21,19 @@ const PLACEHOLDER_JWT_SECRETS = new Set([
   'secret',
 ]);
 
+function resolveMongoDbName(uri, explicitDbName) {
+  if (explicitDbName && explicitDbName.trim()) {
+    return explicitDbName.trim();
+  }
+  if (!uri) return 'online_exam_system';
+  const withoutQuery = uri.split('?')[0];
+  const schemeIdx = withoutQuery.indexOf('://');
+  const afterScheme = schemeIdx >= 0 ? withoutQuery.slice(schemeIdx + 3) : withoutQuery;
+  const slashIdx = afterScheme.indexOf('/');
+  const pathSegment = slashIdx >= 0 ? afterScheme.slice(slashIdx + 1).replace(/^\/+|\/+$/g, '') : '';
+  return pathSegment || 'online_exam_system';
+}
+
 function parseOrigins(rawValue) {
   const value = rawValue || 'http://localhost:3000';
   return value
@@ -43,6 +56,9 @@ const env = {
   },
   get mongodbUri() {
     return (process.env.MONGODB_URI || '').trim();
+  },
+  get mongodbDbName() {
+    return resolveMongoDbName(this.mongodbUri, process.env.MONGODB_DB_NAME);
   },
   get jwtSecret() {
     return process.env.JWT_SECRET || '';
@@ -106,3 +122,4 @@ function validateStartupEnv() {
 module.exports = env;
 module.exports.validateStartupEnv = validateStartupEnv;
 module.exports.parseOrigins = parseOrigins;
+module.exports.resolveMongoDbName = resolveMongoDbName;

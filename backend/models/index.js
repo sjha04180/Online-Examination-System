@@ -5,6 +5,7 @@ const Attempt = require('./Attempt');
 const Answer = require('./Answer');
 const Score = require('./Score');
 const Appeal = require('./Appeal');
+const AuditLog = require('./AuditLog');
 
 module.exports = {
   User,
@@ -14,4 +15,5 @@ module.exports = {
   Answer,
   Score,
   Appeal,
+  AuditLog,
 };

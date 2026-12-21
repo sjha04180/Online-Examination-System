@@ -53,6 +53,7 @@ async function connectDB() {
 
   try {
     const conn = await mongoose.connect(env.mongodbUri, {
+      dbName: env.mongodbDbName,
       serverSelectionTimeoutMS: 5000,
     });
     console.log(`MongoDB connected: ${conn.connection.host}/${conn.connection.name}`);

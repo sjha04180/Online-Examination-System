@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {questionInput,examInput,buildBlueprint} = require('../services/authoringRules');
+const {questionInput,examInput,parseExamDraftEntries,buildBlueprint} = require('../services/authoringRules');
 const {gradeQuestion,gradeObjectiveAttempt,candidateBlueprint} = require('../services/objectiveGrading');
 
 const id = '123456789012345678901234';
@@ -46,4 +46,40 @@ test('objective grading handles exact sets, duplicates, blanks, penalties and ma
   assert.equal(result.manualPending,1);
   assert.equal(result.items[1].marksAwarded,null);
   assert.equal(result.objectiveSubtotal,4);
+});
+test('parseExamDraftEntries supports inline Q&A inputs alongside existing question refs',()=>{
+  const parsed=parseExamDraftEntries({
+    title:'Soft Skills Test',
+    subject:'Communication',
+    durationMinutes:45,
+    passingMarks:5,
+    questions:[
+      {
+        prompt:'What is active listening?',
+        type:'short_answer',
+        correctAnswer:'Focusing fully on the speaker',
+        marks:5,
+      },
+      {
+        prompt:'Empathy improves teamwork.',
+        type:'true_false',
+        options:[{text:'True',isCorrect:true},{text:'False',isCorrect:false}],
+        marks:5,
+      },
+    ],
+  });
+  assert.equal(parsed.entries.length,2);
+  assert.equal(parsed.entries[0].kind,'inline');
+  assert.equal(parsed.entries[0].questionData.title,'What is active listening?');
+  assert.equal(parsed.entries[0].questionData.correctAnswer,'Focusing fully on the speaker');
+  assert.equal(parsed.entries[1].questionData.type,'true_false');
+  assert.throws(()=>parseExamDraftEntries({
+    title:'Dup Ref Test',
+    durationMinutes:30,
+    passingMarks:0,
+    questions:[
+      {question:id,prompt:'Q1',type:'descriptive',marks:2},
+      {question:id,prompt:'Q2',type:'descriptive',marks:2},
+    ],
+  }),{statusCode:400});
 });

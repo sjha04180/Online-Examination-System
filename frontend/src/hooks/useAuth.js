@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { getStoredUser, getStoredToken } from '@/lib/storage';
+import { getStoredUser, getStoredToken, setStoredAuth, clearStoredAuth } from '@/lib/storage';
 import { fetchCurrentUser, logoutAccount } from '@/services/authService';
 
 export function useAuth() {
@@ -25,9 +25,10 @@ export function useAuth() {
       const response = await fetchCurrentUser();
       if (response?.data?.user) {
         setUser(response.data.user);
+        setStoredAuth(token, response.data.user);
       }
     } catch {
-      logoutAccount();
+      clearStoredAuth();
       setUser(null);
     } finally {
       setLoading(false);
@@ -38,8 +39,8 @@ export function useAuth() {
     syncUser();
   }, [syncUser]);
 
-  const logout = useCallback(() => {
-    logoutAccount();
+  const logout = useCallback(async () => {
+    await logoutAccount();
     setUser(null);
   }, []);
 

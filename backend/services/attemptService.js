@@ -225,6 +225,18 @@ function isAnswerProvided(answer) {
 async function runObjectiveGradingSafely(attemptId) {
   try {
     await gradeSubmittedAttempt(String(attemptId));
+    if (mongoose.connection.readyState === 1) {
+      const attempt = await Attempt.findById(attemptId).lean();
+      const exam = attempt
+        ? await Exam.findById(attempt.exam).select('+gradingBlueprint').lean()
+        : null;
+      if (attempt && exam) {
+        const { ensureScoreDocumentForAttempt } = require('./scoreService');
+        await ensureScoreDocumentForAttempt(attempt, exam, {
+          runObjectiveIfNeeded: false,
+        });
+      }
+    }
     return { completed: true };
   } catch (error) {
     console.error(

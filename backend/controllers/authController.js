@@ -1,6 +1,7 @@
 const asyncHandler = require('../utils/asyncHandler');
 const { sendSuccess } = require('../utils/response');
 const authService = require('../services/authService');
+const { recordAuditLog } = require('../services/auditService');
 
 /**
  * POST /api/auth/register
@@ -8,6 +9,15 @@ const authService = require('../services/authService');
 const register = asyncHandler(async (req, res) => {
   const { name, email, password, role } = req.body;
   const result = await authService.registerUser({ name, email, password, role });
+
+  await recordAuditLog({
+    actor: result.user,
+    action: 'USER_REGISTERED',
+    targetType: 'User',
+    targetId: result.user.id,
+    summary: `Registered ${result.user.role} account (${result.user.email})`,
+    req,
+  });
 
   return sendSuccess(res, {
     statusCode: 201,
@@ -22,6 +32,15 @@ const register = asyncHandler(async (req, res) => {
 const login = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
   const result = await authService.loginUser({ email, password });
+
+  await recordAuditLog({
+    actor: result.user,
+    action: 'USER_LOGIN',
+    targetType: 'User',
+    targetId: result.user.id,
+    summary: `User signed in (${result.user.email})`,
+    req,
+  });
 
   return sendSuccess(res, {
     statusCode: 200,
@@ -51,6 +70,15 @@ const updateMe = asyncHandler(async (req, res) => {
     name: req.body.name,
   });
 
+  await recordAuditLog({
+    actor: req.user,
+    action: 'PROFILE_UPDATED',
+    targetType: 'User',
+    targetId: req.user._id,
+    summary: `Updated profile details (${req.user.email})`,
+    req,
+  });
+
   return sendSuccess(res, {
     statusCode: 200,
     message: 'Profile updated successfully',
@@ -65,6 +93,15 @@ const changePassword = asyncHandler(async (req, res) => {
   const result = await authService.changeOwnPassword(req.user._id, {
     currentPassword: req.body.currentPassword,
     newPassword: req.body.newPassword,
+  });
+
+  await recordAuditLog({
+    actor: req.user,
+    action: 'PASSWORD_CHANGED',
+    targetType: 'User',
+    targetId: req.user._id,
+    summary: `Changed account password (${req.user.email})`,
+    req,
   });
 
   return sendSuccess(res, {
