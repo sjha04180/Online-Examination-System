@@ -14,8 +14,8 @@ node --test tests/*.test.js
 ```
 
 **Actual Result (2026-12-21):**
-- Total test cases: `34`
-- Passed: `30`
+- Total test cases: `35`
+- Passed: `31`
 - Failed: `0`
 - Skipped: `4` (disposable local MongoDB integration tests require `*_TEST_MONGO_URI` pointing to a local `mongod` instance)
 
@@ -32,7 +32,7 @@ node --test tests/*.test.js
 | 5 | Invalid input & validation errors | `tests/authoring.test.js`, `tests/attempt.test.js`, `tests/results.test.js` (`validateReviewInput`, `validateRemarks`, `validateAppealCreationInput`, `validateAppealReviewInput`) | **PASS** | Negative marks, marks > maxMarks, >2 decimals, non-numbers, short/long reasons, missing resolution notes all rejected (`400`). |
 | 6 | Network failure & recovery | `frontend/src/hooks/useAnswerAutosave.js` & `ExamAttemptPage` retry UI (code present from Ajitesh module) | **NOT TESTED** | Requires live browser DevTools offline/throttling test against running backend + MongoDB. |
 | 7 | Objective grading & descriptive manual review | `tests/authoring.test.js` (exact sets, penalties, blanks, manual entries) + `tests/results.test.js` (`calculateScoreTotals`, override/bounds validation) | **PASS (Unit)** / **SKIP (DB Integration)** | `results.integration.test.js` covers full HTTP flow once `RESULTS_TEST_MONGO_URI` is provided. |
-| 8 | Result visibility & appeal workflow | `tests/results.test.js` (candidate blocked before publish, answer keys stripped after publish, appeal input/resolution validation) | **PASS (Unit)** / **SKIP (DB Integration)** | Duplicate appeal prevention, resolved-appeal lock, and `adjustedMarks` recomputation covered in `results.integration.test.js` (**SKIP** without local `mongod`). |
+| 8 | Result visibility & appeal workflow | `tests/results.test.js` (candidate blocked before publish, answer keys stripped after publish, appeal input/resolution validation, concurrent `reviewAppeal` lock) | **PASS (Unit)** / **SKIP (DB Integration)** | Atomic appeal lock prevents concurrent `Answer`/`Score` overwrites; duplicate appeal prevention, resolved-appeal lock, and `adjustedMarks` recomputation covered in `results.integration.test.js` (**SKIP** without local `mongod`). |
 | 9 | Loading, empty, error & responsive UI states | Static review & Next.js production build check (`npx next build`) | **PASS (Build)** / **NOT TESTED (Browser E2E)** | Production build compiled cleanly (`16/16` routes generated, `0` errors). Live browser viewport screenshots still to be captured. |
 
 ---
@@ -54,6 +54,6 @@ node --test tests/*.test.js
 
 ## Known Security & Environment Findings
 
-1. **CRITICAL — Credential exposure in prior commit (`c8f3291`):** The previous commit placed a live MongoDB Atlas URI (`mongodb+srv://...`) inside `.env.example`. This branch replaces `.env.example` with a safe local placeholder (`mongodb://127.0.0.1:27017/online_exam_system`). **Action required by repo owner/team:** Rotate that Atlas database user password immediately and consider scrubbing git history.
+1. **Credential exposure remediated in branch history:** A prior commit (`c8f3291`) accidentally placed a MongoDB Atlas URI inside `.env.example`. That commit has been removed from `feature/rishu-results-qa` via history rewrite (replaced by `17bb3a1` and force-pushed to GitHub), and `.env.example` contains only `mongodb://127.0.0.1:27017/online_exam_system`. **Action required by repo owner/team:** Rotate that Atlas database user password immediately in case GitHub cached the old commit SHA or bots scraped it before cleanup.
 2. **Local MongoDB unavailable in automated environment:** Integration suites touching MongoDB were honestly marked `SKIP` above and must be executed against a disposable local `mongod` before final production sign-off.
 3. **Exam publishing workflow (Bhavesh's module):** Publishing transitions and `allowedCandidates` management are not yet exposed via `/api/authoring`; the seed script creates a properly snapshotted published exam for QA walkthroughs.

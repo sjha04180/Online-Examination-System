@@ -309,9 +309,7 @@ function buildQuestionBreakdown(blueprint, answers, userMap, { forCandidate = fa
         ? reviewed
           ? 'reviewed'
           : 'pending_review'
-        : ans?.evaluatedAt
-          ? 'auto_graded'
-          : 'auto_graded',
+        : 'auto_graded',
       evaluatedAt: ans?.evaluatedAt ? new Date(ans.evaluatedAt).toISOString() : null,
       updatedAt: ans?.updatedAt ? new Date(ans.updatedAt).toISOString() : null,
     };
@@ -787,8 +785,8 @@ async function publishScore(scoreId, body = {}, user) {
 
   const remarks = validateRemarks(body?.remarks);
   const now = new Date();
-  const updated = await Score.findByIdAndUpdate(
-    refreshed._id,
+  const updated = await Score.findOneAndUpdate(
+    { _id: refreshed._id, status: { $ne: 'published' }, publishedAt: null },
     {
       $set: {
         status: 'published',
@@ -800,6 +798,12 @@ async function publishScore(scoreId, body = {}, user) {
     },
     { new: true, runValidators: true }
   ).lean();
+
+  if (!updated) {
+    throw new AppError('This score has already been published', 409, {
+      code: 'ALREADY_PUBLISHED',
+    });
+  }
 
   await Attempt.updateOne(
     { _id: attempt._id, status: { $in: ['submitted', 'auto_submitted'] } },

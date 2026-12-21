@@ -466,15 +466,16 @@ async function reviewAppeal(appealId, body, user) {
   const now = new Date();
   const reviewerId = user._id || user.id;
 
-  let updatedScore = score;
+  // Validate adjustedMarks target & bounds before locking the appeal.
+  let targetAnswer = null;
   if (status === 'approved' && adjustedMarks !== null) {
     if (appeal.answer) {
-      const answer = await Answer.findById(appeal.answer).lean();
-      if (!answer) {
+      targetAnswer = await Answer.findById(appeal.answer).lean();
+      if (!targetAnswer) {
         throw new AppError('Referenced answer not found', 404, { code: 'ANSWER_NOT_FOUND' });
       }
       const blueprintQ = (exam.gradingBlueprint || []).find(
-        (q) => String(q.question) === String(answer.question)
+        (q) => String(q.question) === String(targetAnswer.question)
       );
       if (!blueprintQ) {
         throw new AppError('Question missing from exam grading snapshot', 409, {
@@ -490,74 +491,16 @@ async function reviewAppeal(appealId, body, user) {
           { code: 'MARKS_OUT_OF_RANGE' }
         );
       }
-
-      const appendedFeedback = answer.feedback
-        ? `${answer.feedback}\n[Appeal Resolution] ${resolutionNotes}`
-        : `[Appeal Resolution] ${resolutionNotes}`;
-
-      await Answer.findByIdAndUpdate(answer._id, {
-        $set: {
-          marksAwarded: adjustedMarks,
-          feedback: appendedFeedback.slice(0, 2000),
-          reviewStatus: 'reviewed',
-          evaluatedBy: reviewerId,
-          evaluatedAt: now,
-        },
-      });
-
-      const allAnswers = await Answer.find({
-        attempt: score.attempt,
-        exam: score.exam,
-        candidate: score.candidate,
-      }).lean();
-      const totals = calculateScoreTotals(exam.gradingBlueprint || [], allAnswers, exam.passingMarks);
-
-      updatedScore = await Score.findByIdAndUpdate(
-        score._id,
-        {
-          $set: {
-            objectiveMarks: totals.objectiveMarks,
-            descriptiveMarks: totals.descriptiveMarks,
-            obtainedMarks: totals.obtainedMarks,
-            percentage: totals.percentage,
-            passed: totals.passed,
-            gradedBy: reviewerId,
-            evaluatedAt: now,
-          },
-        },
-        { new: true, runValidators: true }
-      ).lean();
-    } else {
-      if (adjustedMarks < 0 || adjustedMarks > score.totalMarks) {
-        throw new AppError(
-          `adjustedMarks must be between 0 and ${score.totalMarks}`,
-          400,
-          { code: 'MARKS_OUT_OF_RANGE' }
-        );
-      }
-      const rawPct = score.totalMarks > 0 ? (adjustedMarks / score.totalMarks) * 100 : 0;
-      const percentage = Math.max(0, Math.min(100, round(rawPct)));
-      const passed = adjustedMarks >= (Number(exam.passingMarks) || 0);
-
-      updatedScore = await Score.findByIdAndUpdate(
-        score._id,
-        {
-          $set: {
-            obtainedMarks: adjustedMarks,
-            percentage,
-            passed,
-            gradedBy: reviewerId,
-            evaluatedAt: now,
-            remarks: score.remarks
-              ? `${score.remarks}\n[Appeal Resolution] ${resolutionNotes}`.slice(0, 2000)
-              : `[Appeal Resolution] ${resolutionNotes}`.slice(0, 2000),
-          },
-        },
-        { new: true, runValidators: true }
-      ).lean();
+    } else if (adjustedMarks < 0 || adjustedMarks > score.totalMarks) {
+      throw new AppError(
+        `adjustedMarks must be between 0 and ${score.totalMarks}`,
+        400,
+        { code: 'MARKS_OUT_OF_RANGE' }
+      );
     }
   }
 
+  // Atomically lock/transition the appeal before mutating Answer/Score to prevent concurrent overwrites.
   const updatedAppeal = await Appeal.findOneAndUpdate(
     { _id: appeal._id, status: { $in: ['pending', 'under_review'] } },
     {
@@ -584,6 +527,84 @@ async function reviewAppeal(appealId, body, user) {
     throw new AppError('Appeal was resolved concurrently. Please refresh.', 409, {
       code: 'APPEAL_ALREADY_RESOLVED',
     });
+  }
+
+  let updatedScore = score;
+  if (status === 'approved' && adjustedMarks !== null) {
+    try {
+      if (targetAnswer) {
+        const appendedFeedback = targetAnswer.feedback
+          ? `${targetAnswer.feedback}\n[Appeal Resolution] ${resolutionNotes}`
+          : `[Appeal Resolution] ${resolutionNotes}`;
+
+        await Answer.findByIdAndUpdate(targetAnswer._id, {
+          $set: {
+            marksAwarded: adjustedMarks,
+            feedback: appendedFeedback.slice(0, 2000),
+            reviewStatus: 'reviewed',
+            evaluatedBy: reviewerId,
+            evaluatedAt: now,
+          },
+        });
+
+        const allAnswers = await Answer.find({
+          attempt: score.attempt,
+          exam: score.exam,
+          candidate: score.candidate,
+        }).lean();
+        const totals = calculateScoreTotals(exam.gradingBlueprint || [], allAnswers, exam.passingMarks);
+
+        updatedScore = await Score.findByIdAndUpdate(
+          score._id,
+          {
+            $set: {
+              objectiveMarks: totals.objectiveMarks,
+              descriptiveMarks: totals.descriptiveMarks,
+              obtainedMarks: totals.obtainedMarks,
+              percentage: totals.percentage,
+              passed: totals.passed,
+              gradedBy: reviewerId,
+              evaluatedAt: now,
+            },
+          },
+          { new: true, runValidators: true }
+        ).lean();
+      } else {
+        const rawPct = score.totalMarks > 0 ? (adjustedMarks / score.totalMarks) * 100 : 0;
+        const percentage = Math.max(0, Math.min(100, round(rawPct)));
+        const passed = adjustedMarks >= (Number(exam.passingMarks) || 0);
+
+        updatedScore = await Score.findByIdAndUpdate(
+          score._id,
+          {
+            $set: {
+              obtainedMarks: adjustedMarks,
+              percentage,
+              passed,
+              gradedBy: reviewerId,
+              evaluatedAt: now,
+              remarks: score.remarks
+                ? `${score.remarks}\n[Appeal Resolution] ${resolutionNotes}`.slice(0, 2000)
+                : `[Appeal Resolution] ${resolutionNotes}`.slice(0, 2000),
+            },
+          },
+          { new: true, runValidators: true }
+        ).lean();
+      }
+    } catch (err) {
+      // Best-effort rollback of appeal status if score/answer update fails.
+      await Appeal.findByIdAndUpdate(appeal._id, {
+        $set: {
+          status: appeal.status,
+          reviewedBy: appeal.reviewedBy || null,
+          reviewedAt: appeal.reviewedAt || null,
+          resolutionNotes: appeal.resolutionNotes || '',
+          adjustedMarks: appeal.adjustedMarks ?? null,
+          statusHistory: appeal.statusHistory || [],
+        },
+      });
+      throw err;
+    }
   }
 
   const userMap = await fetchUserMap([

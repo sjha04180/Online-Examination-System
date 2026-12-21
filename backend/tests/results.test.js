@@ -15,7 +15,9 @@ const {
 const {
   validateAppealCreationInput,
   validateAppealReviewInput,
+  reviewAppeal,
 } = require('../services/appealService');
+const Appeal = require('../models/Appeal');
 const Attempt = require('../models/Attempt');
 const Exam = require('../models/Exam');
 const Score = require('../models/Score');
@@ -303,4 +305,82 @@ test('getResultByAttemptId blocks unpublished results and other candidates', asy
   assert.equal(isDescriptiveAnswerReviewed({ reviewStatus: 'reviewed' }), true);
   assert.equal(isDescriptiveAnswerReviewed({ reviewStatus: 'pending_review' }), false);
   assert.equal(sanitizeScoreSummary(null), null);
+});
+
+test('reviewAppeal locks appeal before mutating Answer or Score on concurrent conflict', async (t) => {
+  const staffId = new mongoose.Types.ObjectId();
+  const examId = new mongoose.Types.ObjectId();
+  const scoreId = new mongoose.Types.ObjectId();
+  const appealId = new mongoose.Types.ObjectId();
+  const answerId = new mongoose.Types.ObjectId();
+  const questionId = new mongoose.Types.ObjectId();
+
+  const origAppealFindById = Appeal.findById;
+  const origAppealFindOneAndUpdate = Appeal.findOneAndUpdate;
+  const origScoreFindById = Score.findById;
+  const origExamFindById = Exam.findById;
+  const origAnswerFindById = Answer.findById;
+  const origAnswerFindByIdAndUpdate = Answer.findByIdAndUpdate;
+  const origScoreFindByIdAndUpdate = Score.findByIdAndUpdate;
+  t.after(() => {
+    Appeal.findById = origAppealFindById;
+    Appeal.findOneAndUpdate = origAppealFindOneAndUpdate;
+    Score.findById = origScoreFindById;
+    Exam.findById = origExamFindById;
+    Answer.findById = origAnswerFindById;
+    Answer.findByIdAndUpdate = origAnswerFindByIdAndUpdate;
+    Score.findByIdAndUpdate = origScoreFindByIdAndUpdate;
+  });
+
+  let answerMutated = false;
+  let scoreMutated = false;
+
+  Appeal.findById = () =>
+    leanQuery({
+      _id: appealId,
+      score: scoreId,
+      answer: answerId,
+      status: 'pending',
+      statusHistory: [],
+    });
+  Score.findById = () =>
+    leanQuery({
+      _id: scoreId,
+      exam: examId,
+      attempt: new mongoose.Types.ObjectId(),
+      candidate: new mongoose.Types.ObjectId(),
+      totalMarks: 10,
+      obtainedMarks: 6,
+      status: 'published',
+    });
+  Exam.findById = () =>
+    leanQuery({
+      _id: examId,
+      createdBy: staffId,
+      passingMarks: 4,
+      gradingBlueprint: [{ question: questionId, type: 'descriptive', marks: 10, negativeMarks: 0 }],
+    });
+  Answer.findById = () => leanQuery({ _id: answerId, question: questionId, feedback: '' });
+  Appeal.findOneAndUpdate = () => leanQuery(null);
+  Answer.findByIdAndUpdate = () => {
+    answerMutated = true;
+    return leanQuery(null);
+  };
+  Score.findByIdAndUpdate = () => {
+    scoreMutated = true;
+    return leanQuery(null);
+  };
+
+  await assert.rejects(
+    () =>
+      reviewAppeal(
+        String(appealId),
+        { status: 'approved', resolutionNotes: 'Granted extra marks', adjustedMarks: 8 },
+        { _id: staffId, role: 'examiner' }
+      ),
+    { statusCode: 409, code: 'APPEAL_ALREADY_RESOLVED' }
+  );
+
+  assert.equal(answerMutated, false);
+  assert.equal(scoreMutated, false);
 });

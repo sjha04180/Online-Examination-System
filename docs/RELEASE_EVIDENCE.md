@@ -8,7 +8,7 @@
 ## 1. Security Hygiene Reminder
 
 - Never commit real `.env`, `.env.local`, MongoDB Atlas URIs, JWT secrets, or real user data.
-- Commit `c8f3291` accidentally added a MongoDB Atlas connection string to `.env.example`. It has been replaced with `mongodb://127.0.0.1:27017/online_exam_system` in this branch. **Team action:** rotate the exposed Atlas password and verify no `.env` files are tracked.
+- A prior commit (`c8f3291`) accidentally added a MongoDB Atlas connection string to `.env.example`. It has been scrubbed from `feature/rishu-results-qa` on GitHub and locally (force-pushed clean commit `17bb3a1`), and `.env.example` uses `mongodb://127.0.0.1:27017/online_exam_system`. **Team action:** rotate the exposed Atlas password and verify no `.env` files are tracked.
 
 ---
 
