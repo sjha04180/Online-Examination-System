@@ -157,12 +157,3 @@ npm run test:e2e
 ```
 
 ---
-
-## Documentation Index
-
-- [Project Audit](docs/PROJECT_AUDIT.md)
-- [API Documentation](docs/API_DOCUMENTATION.md)
-- [Database Schema](docs/DATABASE_SCHEMA.md)
-- [Deployment Guide](docs/DEPLOYMENT_GUIDE.md)
-- [Security Checklist](docs/SECURITY_CHECKLIST.md)
-- [Testing Report](docs/TESTING_REPORT.md)
